@@ -1,0 +1,25 @@
+{
+  "name": "blockchain-voting-dapp",
+  "version": "1.0.0",
+  "description": "A secure and transparent voting system using Blockchain and AI.",
+  "main": "index.js",
+  "scripts": {
+    "test": "npx hardhat test"
+  },
+  "keywords": [
+    "blockchain",
+    "ethereum",
+    "solidity",
+    "hardhat",
+    "voting"
+  ],
+  "author": "Project Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^2.0.0",
+    "hardhat": "^2.12.2"
+  },
+  "dependencies": {
+    "ethers": "^5.7.2"
+  }
+}

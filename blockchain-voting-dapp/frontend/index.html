@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraVote | Decentralized Voting Platform</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .btn-primary {
+            @apply bg-indigo-600 text-white font-semibold py-2 px-5 rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-75 transition-all duration-300;
+        }
+        .btn-secondary {
+            @apply bg-gray-200 text-gray-800 font-semibold py-2 px-5 rounded-lg hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-opacity-75 transition-all duration-300;
+        }
+        .skeleton-loader {
+            @apply bg-gray-200 rounded-lg animate-pulse;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50">
+
+    <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-indigo-100 via-purple-50 to-white -z-10"></div>
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8 max-w-7xl">
+        <header class="flex flex-wrap justify-between items-center mb-10 pb-4 border-b border-gray-200">
+            <div class="flex items-center space-x-3">
+                <svg class="w-8 h-8 text-indigo-600" xmlns="http://www.w.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 tracking-tight">AuraVote</h1>
+            </div>
+            <div id="connection-status" class="mt-4 sm:mt-0">
+                <button id="connectButton" class="btn-primary flex items-center space-x-2">
+                    <svg class="w-5 h-5" xmlns="http://www.w.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m12 0V6a2.25 2.25 0 00-2.25-2.25H9.75A2.25 2.25 0 007.5 6v3" />
+                    </svg>
+                    <span>Connect Wallet</span>
+                </button>
+                <div id="account-info" class="hidden items-center space-x-3 glass-card px-4 py-2 rounded-lg shadow-sm">
+                    <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                    <p class="text-sm font-medium text-gray-700">
+                        <span class="hidden sm:inline">Status:</span> <span class="font-semibold text-green-700">Connected</span>
+                    </p>
+                    <p class="text-sm font-mono bg-gray-100 px-2 py-1 rounded-md text-gray-600" id="accountAddress"></p>
+                </div>
+            </div>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <section id="admin-panel" class="lg:col-span-1 space-y-8 hidden">
+                <div class="glass-card p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold text-gray-800 border-b pb-3 mb-5 flex items-center space-x-2">
+                        <svg class="w-6 h-6" xmlns="http://www.w.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+                        </svg>
+                        <span>Admin Panel</span>
+                    </h2>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label for="candidateName" class="block text-sm font-medium text-gray-700 mb-1">Add Candidate</label>
+                            <input type="text" id="candidateName" placeholder="e.g., Saniya Banu" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 transition">
+                            <button id="addCandidateButton" class="w-full mt-2 btn-secondary">Add Candidate</button>
+                        </div>
+                        <div>
+                            <label for="voterAddress" class="block text-sm font-medium text-gray-700 mb-1">Authorize Voter</label>
+                            <input type="text" id="voterAddress" placeholder="Voter's Wallet Address" class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 transition">
+                            <button id="authorizeVoterButton" class="w-full mt-2 btn-secondary">Authorize Voter</button>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Election Control</label>
+                            <div class="flex space-x-3">
+                                <button id="startElectionButton" class="w-full bg-green-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-600 transition duration-300">Start</button>
+                                <button id="endElectionButton" class="w-full bg-red-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-red-600 transition duration-300">End</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="lg:col-span-2 space-y-8">
+                <div class="glass-card p-6 rounded-xl shadow-lg">
+                    <div class="flex justify-between items-center border-b pb-3 mb-5">
+                        <h2 class="text-2xl font-bold text-gray-800">Election Dashboard</h2>
+                        <div class="flex items-center space-x-2 text-sm font-medium px-3 py-1 rounded-full" id="electionStateBadge">
+                            <div class="w-2 h-2 rounded-full" id="electionStateDot"></div>
+                            <span id="electionState">Not Started</span>
+                        </div>
+                    </div>
+
+                    <div id="voting-area">
+                        <h3 class="text-xl font-semibold text-gray-700 mb-4">Cast Your Vote</h3>
+                        <div id="candidates-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="skeleton-loader h-28"></div>
+                            <div class="skeleton-loader h-28"></div>
+                        </div>
+                    </div>
+
+                    <div id="results-area" class="hidden">
+                        <h3 class="text-xl font-semibold text-gray-700 mb-4">Final Results</h3>
+                        <div id="results-list" class="space-y-3">
+                            <div class="skeleton-loader h-12 w-full"></div>
+                            <div class="skeleton-loader h-12 w-full"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module">
+        // This file would typically be generated by your build process (e.g., Hardhat)
+        // and contain the deployed contract's address and ABI.
+        // Example `contract-info.js`:
+        // export const contractAddress = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+        // export const contractABI = [ ... ABI array ... ];
+        import { contractAddress, contractABI } from './src/contract-info.js';
+
+        // --- Global Variables ---
+        let provider;
+        let signer;
+        let contract;
+        let userAccount;
+
+        // --- DOM Elements ---
+        const connectButton = document.getElementById('connectButton');
+        const accountInfo = document.getElementById('account-info');
+        const accountAddressEl = document.getElementById('accountAddress');
+        const electionStateEl = document.getElementById('electionState');
+        const electionStateBadge = document.getElementById('electionStateBadge');
+        const electionStateDot = document.getElementById('electionStateDot');
+        const candidatesListEl = document.getElementById('candidates-list');
+        const resultsListEl = document.getElementById('results-list');
+        const addCandidateButton = document.getElementById('addCandidateButton');
+        const authorizeVoterButton = document.getElementById('authorizeVoterButton');
+        const startElectionButton = document.getElementById('startElectionButton');
+        const endElectionButton = document.getElementById('endElectionButton');
+        const adminPanel = document.getElementById('admin-panel');
+        const votingArea = document.getElementById('voting-area');
+        const resultsArea = document.getElementById('results-area');
+
+        // --- Initialization ---
+        window.addEventListener('load', async () => {
+            // Attach event listeners to buttons
+            connectButton.addEventListener('click', connectWallet);
+            addCandidateButton.addEventListener('click', addCandidate);
+            authorizeVoterButton.addEventListener('click', authorizeVoter);
+            startElectionButton.addEventListener('click', startElection);
+            endElectionButton.addEventListener('click', endElection);
+            
+            // Check for MetaMask and handle wallet events
+            if (window.ethereum) {
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                
+                // Listen for account changes (switching accounts in MetaMask)
+                window.ethereum.on('accountsChanged', (accounts) => {
+                    if (accounts.length > 0) {
+                        handleAccountsChanged(accounts);
+                    } else {
+                        resetUI(); // User disconnected
+                    }
+                });
+                
+                // Attempt to connect eagerly if already authorized
+                const accounts = await provider.listAccounts();
+                if (accounts.length > 0) {
+                    await handleAccountsChanged(accounts);
+                }
+            } else {
+                showError('MetaMask is not installed. Please install it to use this dApp.');
+            }
+        });
+
+        async function handleAccountsChanged(accounts) {
+            userAccount = accounts[0];
+            signer = provider.getSigner();
+            contract = new ethers.Contract(contractAddress, contractABI, signer);
+            await updateUI();
+        }
+
+        // --- Core UI Functions ---
+        async function connectWallet() {
+            try {
+                // Request user to connect their wallet
+                const accounts = await provider.send("eth_requestAccounts", []);
+                await handleAccountsChanged(accounts);
+            } catch (error) {
+                console.error("Wallet connection failed:", error);
+                showError('Could not connect to wallet. Please ensure it is unlocked and try again.');
+            }
+        }
+
+        async function updateUI() {
+            if (!userAccount || !contract) return;
+
+            // Update connection status in the header
+            connectButton.classList.add('hidden');
+            accountInfo.classList.remove('hidden'); // Fix: remove hidden
+            accountInfo.classList.add('flex');      // Fix: add flex
+            accountAddressEl.textContent = `${userAccount.substring(0, 6)}...${userAccount.substring(userAccount.length - 4)}`;
+
+            try {
+                // Show admin panel only to the contract owner
+                const owner = await contract.owner();
+                if (userAccount.toLowerCase() === owner.toLowerCase()) {
+                    adminPanel.classList.remove('hidden');
+                } else {
+                    adminPanel.classList.add('hidden');
+                }
+
+                // Fetch current state of the election and candidates
+                await fetchElectionState();
+                await fetchCandidates();
+            } catch (error) {
+                console.error("Failed to update UI:", error);
+                showError("Could not fetch data from the blockchain. Please check your network and refresh.");
+            }
+        }
+
+        function resetUI() {
+            userAccount = null;
+            signer = null;
+            contract = null;
+
+            connectButton.classList.remove('hidden');
+            accountInfo.classList.add('hidden');       // Fix: add hidden
+            accountInfo.classList.remove('flex');      // Fix: remove flex
+            adminPanel.classList.add('hidden');
+            
+            electionStateEl.textContent = 'Disconnected';
+            updateElectionBadge('disconnected');
+            candidatesListEl.innerHTML = '<p class="text-gray-500 col-span-full text-center">Please connect your wallet to view candidates.</p>';
+            resultsListEl.innerHTML = '';
+            votingArea.classList.remove('hidden');
+            resultsArea.classList.add('hidden');
+        }
+
+        function updateElectionBadge(stateName) {
+            const states = {
+                notstarted: { text: 'Not Started', dot: 'bg-gray-400', badge: 'bg-gray-100 text-gray-600' },
+                running: { text: 'Running', dot: 'bg-green-500 animate-pulse', badge: 'bg-green-100 text-green-700' },
+                ended: { text: 'Ended', dot: 'bg-red-500', badge: 'bg-red-100 text-red-700' },
+                disconnected: { text: 'Disconnected', dot: 'bg-yellow-500', badge: 'bg-yellow-100 text-yellow-700' }
+            };
+            const state = states[stateName.toLowerCase()] || states.disconnected;
+            
+            electionStateEl.textContent = state.text;
+            electionStateDot.className = `w-2 h-2 rounded-full ${state.dot}`;
+            electionStateBadge.className = `flex items-center space-x-2 text-sm font-medium px-3 py-1 rounded-full ${state.badge}`;
+        }
+
+        // --- Blockchain Data Fetching ---
+        async function fetchElectionState() {
+            try {
+                const state = await contract.state(); // state is an enum: 0: NotStarted, 1: Running, 2: Ended
+                const stateNames = ['NotStarted', 'Running', 'Ended'];
+                updateElectionBadge(stateNames[state]);
+
+                if (state === 2) { // Ended
+                    votingArea.classList.add('hidden');
+                    resultsArea.classList.remove('hidden');
+                    await fetchResults();
+                } else {
+                    votingArea.classList.remove('hidden');
+                    resultsArea.classList.add('hidden');
+                }
+            } catch (error) {
+                console.error("Failed to fetch election state:", error);
+                showError('Could not fetch election state.');
+            }
+        }
+
+        async function fetchCandidates() {
+            try {
+                candidatesListEl.innerHTML = ''; // Clear for fresh data
+                const candidates = await contract.getAllCandidates();
+                
+                if (candidates.length === 0) {
+                    candidatesListEl.innerHTML = '<p class="text-gray-500 col-span-full text-center">No candidates have been added yet.</p>';
+                    return;
+                }
+
+                // Check the voter's status to disable buttons if they've already voted
+                const voterInfo = await contract.voters(userAccount);
+
+                candidates.forEach(candidate => {
+                    const card = document.createElement('div');
+                    card.className = 'glass-card flex items-center justify-between p-4 rounded-lg shadow-md transition-all duration-300 hover:shadow-lg hover:-translate-y-1';
+                    
+                    let actionHtml = '';
+                    if (voterInfo.voted) {
+                        actionHtml = `<div class="text-sm font-semibold text-green-600 flex items-center space-x-2">
+                                        <svg class="w-5 h-5" xmlns="http://www.w.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.06 0l4.25-5.832z" clip-rule="evenodd" /></svg>
+                                        <span>Voted</span>
+                                      </div>`;
+                    } else {
+                        actionHtml = `<button data-candidate-id="${candidate.id}" class="vote-button btn-primary text-sm px-4 py-1">Vote</button>`;
+                    }
+
+                    card.innerHTML = `
+                        <div>
+                            <h4 class="text-lg font-bold text-gray-800">${candidate.name}</h4>
+                            <p class="text-xs text-gray-500 font-mono">ID: ${candidate.id}</p>
+                        </div>
+                        ${actionHtml}
+                    `;
+                    candidatesListEl.appendChild(card);
+                });
+
+                // Add event listeners to all vote buttons
+                document.querySelectorAll('.vote-button').forEach(button => {
+                    button.addEventListener('click', (e) => vote(e.target.dataset.candidateId));
+                });
+
+            } catch (error) {
+                console.error("Failed to fetch candidates:", error);
+                showError('Could not fetch candidates.');
+                candidatesListEl.innerHTML = '<p class="text-red-500 col-span-full text-center">Error loading candidates.</p>';
+            }
+        }
+
+        async function fetchResults() {
+            try {
+                resultsListEl.innerHTML = '';
+                const candidates = await contract.getAllCandidates();
+                const totalVotes = candidates.reduce((acc, c) => acc + c.voteCount.toNumber(), 0);
+                
+                // Sort candidates by vote count in descending order
+                const sortedCandidates = candidates.map(c => ({...c, voteCount: c.voteCount.toNumber()}))
+                                                  .sort((a, b) => b.voteCount - a.voteCount);
+
+                sortedCandidates.forEach((candidate, index) => {
+                    const percentage = totalVotes > 0 ? ((candidate.voteCount / totalVotes) * 100).toFixed(1) : 0;
+                    const resultDiv = document.createElement('div');
+                    resultDiv.className = 'space-y-2';
+                    resultDiv.innerHTML = `
+                        <div class="flex justify-between items-center text-sm font-medium">
+                            <span class="text-gray-700">${index === 0 ? '🏆' : ''} ${candidate.name}</span>
+                            <span class="text-gray-500">${candidate.voteCount} Votes (${percentage}%)</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div class="bg-indigo-600 h-2.5 rounded-full" style="width: ${percentage}%"></div>
+                        </div>
+                    `;
+                    resultsListEl.appendChild(resultDiv);
+                });
+            } catch (error) {
+                console.error("Failed to fetch results:", error);
+                showError('Could not fetch results.');
+                resultsListEl.innerHTML = '<p class="text-red-500 text-center">Error loading results.</p>';
+            }
+        }
+
+        // --- Contract Interaction Functions ---
+        async function performTransaction(txFunction, { loadingMsg, successMsg, errorMsg, onSuccessCallback = null }) {
+            showLoading(loadingMsg);
+            try {
+                const tx = await txFunction();
+                await tx.wait();
+                
+                if (onSuccessCallback) {
+                    onSuccessCallback(); // Execute callback on success (e.g., clear inputs)
+                }
+
+                showSuccess(successMsg);
+                await updateUI(); // Refresh UI after successful transaction
+            } catch (error) {
+                // Try to extract the revert reason from the error message
+                const reason = error.reason || errorMsg;
+                showError(reason);
+                console.error(error);
+            }
+        }
+
+        function addCandidate() {
+            const nameInput = document.getElementById('candidateName');
+            const name = nameInput.value.trim();
+            if (!name) return showError('Please enter a candidate name.');
+            
+            performTransaction(() => contract.addCandidate(name), {
+                loadingMsg: 'Adding candidate...',
+                successMsg: 'Candidate added successfully!',
+                errorMsg: 'Failed to add candidate.',
+                onSuccessCallback: () => { nameInput.value = ''; }
+            });
+        }
+
+        function authorizeVoter() {
+            const addressInput = document.getElementById('voterAddress');
+            const address = addressInput.value.trim();
+            if (!ethers.utils.isAddress(address)) return showError('Please enter a valid Ethereum address.');
+            
+            performTransaction(() => contract.authorize(address), {
+                loadingMsg: 'Authorizing voter...',
+                successMsg: 'Voter authorized successfully!',
+                errorMsg: 'Failed to authorize voter.',
+                onSuccessCallback: () => { addressInput.value = ''; }
+            });
+        }
+
+        function startElection() {
+            performTransaction(() => contract.startElection(), {
+                loadingMsg: 'Starting election...',
+                successMsg: 'Election has started!',
+                errorMsg: 'Failed to start election.'
+            });
+        }
+
+        function endElection() {
+            performTransaction(() => contract.endElection(), {
+                loadingMsg: 'Ending election...',
+                successMsg: 'Election has ended!',
+                errorMsg: 'Failed to end election.'
+            });
+        }
+
+        function vote(candidateId) {
+            performTransaction(() => contract.vote(candidateId), {
+                loadingMsg: 'Casting your vote...',
+                successMsg: 'Your vote has been cast!',
+                errorMsg: 'Vote failed. Please ensure you are authorized and have not already voted.'
+            });
+        }
+
+        // --- Utility Functions for Alerts ---
+        function showSuccess(message) {
+            Swal.fire({ icon: 'success', title: 'Success', text: message, timer: 2500, showConfirmButton: false });
+        }
+        function showError(message) {
+            Swal.fire({ icon: 'error', title: 'Error', text: message });
+        }
+        function showLoading(message) {
+            Swal.fire({ title: 'Processing...', text: message, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        }
+
+    </script>
+</body>
+</html>
